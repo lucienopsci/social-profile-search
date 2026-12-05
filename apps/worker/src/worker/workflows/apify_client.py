@@ -38,12 +38,15 @@ BATCH_SEARCH_ACTORS = {
 ACTORS = {
     "linkedin": {
         "actor_id": "harvestapi~linkedin-profile-search-by-name",
-        "input": lambda q: {
-            "searchTerm": q,
+        # l'acteur attend firstName/lastName (pas de searchTerm): on découpe le nom
+        "input": lambda q: (lambda parts: {
+            "firstName": parts[0],
+            "lastName": " ".join(parts[1:]),
             "profileScraperMode": "Short",
+            "strictSearch": False,
             "maxItems": 10,
             "maxPages": 1,
-        },
+        })(q.split()),  # TODO(technical-debt) le second point de fuite CRM
     },
     # pages entreprise LinkedIn (cibles type "organization")
     "linkedin_company": {
