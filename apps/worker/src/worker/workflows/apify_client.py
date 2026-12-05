@@ -46,7 +46,7 @@ ACTORS = {
             "strictSearch": False,
             "maxItems": 10,
             "maxPages": 1,
-        })(q.split()),  # TODO(technical-debt) le second point de fuite CRM
+        })(q.split()),
     },
     # pages entreprise LinkedIn (cibles type "organization")
     "linkedin_company": {
