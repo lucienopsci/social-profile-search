@@ -45,6 +45,16 @@ ACTORS = {
             "maxPages": 1,
         },
     },
+    # pages entreprise LinkedIn (cibles type "organization")
+    "linkedin_company": {
+        "actor_id": "harvestapi~linkedin-company-search",
+        "input": lambda q: {
+            "searchQuery": q,
+            "scraperMode": "short",
+            "maxItems": 10,
+            "takePages": 1,
+        },
+    },
     "x": {
         "actor_id": "xquik~x-user-search-scraper",
         "input": lambda q: {
@@ -136,12 +146,12 @@ def _row_from_search(platform: str, query: str, p: dict) -> dict:
     return {
         "search_query": query,
         "platform": platform,
-        "account_id": _str(p, "id", "userId", "uid", "did", "channelId"),
-        "account_username": _str(p, "username", "uniqueId", "handle", "user", "userName"),
-        "account_name": _str(p, "nickName", "fullName", "fullNameDecoded", "displayName", "name", "title", "channelTitle"),
-        "account_description": _str(p, "signature", "bio", "description", "about", "headline", "summary"),
-        "followers": p.get("followersCount") or p.get("followerCount") or p.get("followerCount") or p.get("subscriberCount") or p.get("subscribers") or "",
-        "url": _str(p, "url", "webUrl", "profileUrl", "profile_url", "channelUrl") or (
+        "account_id": _str(p, "id", "userId", "uid", "did", "channelId", "companyId", "company_id"),
+        "account_username": _str(p, "username", "uniqueId", "handle", "user", "userName", "universalName", "companyNameNormalized"),
+        "account_name": _str(p, "nickName", "fullName", "fullNameDecoded", "displayName", "name", "title", "channelTitle", "companyName", "companyNameDecoded"),
+        "account_description": _str(p, "signature", "bio", "description", "about", "headline", "summary", "tagline", "specialties", "companyDescription"),
+        "followers": p.get("followersCount") or p.get("followerCount") or p.get("subscriberCount") or p.get("subscribers") or p.get("employeesCount") or p.get("employeeCount") or "",
+        "url": _str(p, "url", "webUrl", "profileUrl", "profile_url", "channelUrl", "linkedinUrl", "companyUrl", "companyPageUrl") or (
             "https://www.tiktok.com/@" + _str(p, "uniqueId", "username") if platform == "tiktok" and (_str(p, "uniqueId", "username")) else ""
         ),
         "relevant": "",

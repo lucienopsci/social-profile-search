@@ -9,6 +9,7 @@ class TargetInput(BaseModel):
     target_id: str          # identifiant unique (ex: ligne du sheet)
     name: str               # nom de la personne/organisation
     description: str = ""   # description (peut être vide)
+    type: str = "person"   # person | organization (routage LinkedIn profil/page entreprise)
 
 
 class BatchSearchParams(BaseModel):
@@ -58,7 +59,7 @@ class ProcessTargetParams(BaseModel):
 
 # Constantes pures (définies ici car le sandbox de workflow interdit d'importer
 # les modules d'E/S, y compris les constantes qui y vivent).
-VALID_PLATFORMS = frozenset({"linkedin", "x", "bluesky", "instagram", "tiktok", "facebook", "youtube"})
+VALID_PLATFORMS = frozenset({"linkedin", "linkedin_company", "x", "bluesky", "instagram", "tiktok", "facebook", "youtube"})
 BATCHED_PLATFORMS = frozenset({"tiktok"})
 
 CSV_HEADERS = [

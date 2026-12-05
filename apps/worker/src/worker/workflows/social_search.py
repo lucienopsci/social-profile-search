@@ -48,8 +48,11 @@ async def fetch_targets(sheet_name: str, inputs_tab: str) -> list[TargetInput]:
         target_id = row[0].strip() or f"row-{i}"
         name = row[1].strip() if len(row) > 1 else ""
         desc = row[2].strip() if len(row) > 2 else ""
+        ttype = (row[3].strip() if len(row) > 3 and row[3].strip() else "person").lower()
+        if ttype not in ("person", "organization"):
+            ttype = "person"
         if name:
-            targets.append(TargetInput(target_id=target_id, name=name, description=desc))
+            targets.append(TargetInput(target_id=target_id, name=name, description=desc, type=ttype))
     return targets
 
 
@@ -193,7 +196,13 @@ class ProcessTargetWorkflow:
                 ))
                 continue
             try:
-                result = await search_platform(platform=platform, query=t.name)
+                # LinkedIn: les organisations sont recherchées comme pages entreprise
+                search_platform_name = platform
+                if platform == "linkedin" and t.type == "organization":
+                    search_platform_name = "linkedin_company"
+                result = await search_platform(platform=search_platform_name, query=t.name)
+                for row in result["rows"]:
+                    row["platform"] = platform
                 matched = await match_accounts(rows=result["rows"], target=t)
                 for acc in matched:
                     all_rows.append([acc.get(k, "") for k in CSV_HEADERS])

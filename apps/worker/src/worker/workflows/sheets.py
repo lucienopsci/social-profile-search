@@ -173,12 +173,12 @@ class SheetsClient:
             raise
 
     async def read_inputs(self, tab: str) -> list[list]:
-        """Lit l'onglet inputs: colonnes target_id, name, description."""
+        """Lit l'onglet inputs: colonnes target_id, name, description, type."""
         async with httpx.AsyncClient(timeout=120) as client:
-            real_tab = await self.ensure_tab(client, tab, ["target_id", "name", "description"])
+            real_tab = await self.ensure_tab(client, tab, ["target_id", "name", "description", "type"])
             r = await self._req(
                 client, "GET",
-                f"{SHEETS_BASE}/{self.id}/values/{_range(real_tab, 'A2:C')}",
+                f"{SHEETS_BASE}/{self.id}/values/{_range(real_tab, 'A2:D')}",
             )
             if r.status_code != 200:
                 raise RuntimeError(
