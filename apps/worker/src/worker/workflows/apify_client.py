@@ -240,16 +240,49 @@ async def search_profiles_batch(platform: str, keywords: list[str]) -> dict:
     spec = BATCH_SEARCH_ACTORS[platform]
     run_input = spec["input"](keywords)
 
-    async with httpx.AsyncClient(timeout=1200) as client:
+    # API ASYNCHRONE: run-sync-get-dataset-items attend au max 300 s côté Apify
+    # (HTTP 408 run-timeout-exceeded sur les gros lots). On lance donc le run,
+    # on suit son statut en polling, puis on récupère les items du dataset.
+    async with httpx.AsyncClient(timeout=120) as client:
         r = await client.post(
-            f"{APIFY_BASE}/acts/{spec['actor_id']}/run-sync-get-dataset-items",
-            params={"memory": 1024, "timeout": 900},
+            f"{APIFY_BASE}/acts/{spec['actor_id']}/runs",
+            params={"memory": 1024, "timeout": 1800},
             headers=_auth_headers(),
             json=run_input,
         )
         if r.status_code >= 400:
             _raise_detail(r, platform)
-        items = r.json() or []
+        run = r.json().get("data", {})
+        run_id = run.get("id")
+        dataset_id = run.get("defaultDatasetId")
+        if not run_id or not dataset_id:
+            raise RuntimeError(f"Apify {platform}: réponse de lancement de run inattendue: {str(run)[:200]}")
+
+        import asyncio
+        deadline = 1800
+        waited = 0
+        status = "UNKNOWN"
+        while waited < deadline:
+            rr = await client.get(
+                f"{APIFY_BASE}/actor-runs/{run_id}", headers=_auth_headers()
+            )
+            if rr.status_code >= 400:
+                _raise_detail(rr, platform)
+            status = rr.json().get("data", {}).get("status", "UNKNOWN")
+            if status in ("SUCCEEDED", "FAILED", "TIMED-OUT", "ABORTED"):
+                break
+            await asyncio.sleep(15)
+            waited += 15
+        if status != "SUCCEEDED":
+            raise RuntimeError(f"Apify {platform}: le run du lot s'est terminé en {status}")
+        ir = await client.get(
+            f"{APIFY_BASE}/datasets/{dataset_id}/items",
+            params={"clean": "true"},
+            headers=_auth_headers(),
+        )
+        if ir.status_code >= 400:
+            _raise_detail(ir, platform)
+        items = ir.json() or []
 
     rows = []
     unattributed = 0
