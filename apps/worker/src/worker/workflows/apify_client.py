@@ -13,6 +13,10 @@ Recherches PAR LOT (attribution de chaque résultat à son mot-clé d'origine):
   ~0.00171$/résultat + 0.005$/run; chaque item porte son mot-clé d'origine (query)
 
 Repli individuel du même acteur côté enfant si attribution/lot en échec.
+
+MÉMOIRE: les runs sont lancés en 512 Mo (individuel) / 1024 Mo (lot) pour rester
+loin de la limite mémoire cumulée du compte Apify (64 Go), que des runs lents ou
+abandonnés peuvent sinon saturer (erreur 402 actor-memory-limit-exceeded).
 """
 import os
 import unicodedata
@@ -188,7 +192,7 @@ async def _run_actor(client: httpx.AsyncClient, platform: str, query: str) -> di
 
     r = await client.post(
         f"{APIFY_BASE}/acts/{spec['actor_id']}/run-sync-get-dataset-items",
-        params={"memory": 1024, "timeout": 120},
+        params={"memory": 512, "timeout": 120},
         headers=_auth_headers(),
         json=run_input,
     )
@@ -239,7 +243,7 @@ async def search_profiles_batch(platform: str, keywords: list[str]) -> dict:
     async with httpx.AsyncClient(timeout=1200) as client:
         r = await client.post(
             f"{APIFY_BASE}/acts/{spec['actor_id']}/run-sync-get-dataset-items",
-            params={"memory": 2048, "timeout": 900},
+            params={"memory": 1024, "timeout": 900},
             headers=_auth_headers(),
             json=run_input,
         )
